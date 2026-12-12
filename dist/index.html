@@ -16,11 +16,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=DM+Sans:wght@400;500;600;700&amp;family=Heebo:wght@400;500;600;700;800;900&amp;family=Noto+Sans+Arabic:wght@400;500;600;700;800&amp;family=Rubik:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
   <script>document.documentElement.classList.add('js');</script>
-  <script src="products.js?v=13" defer></script>
-  <script src="locales.js?v=13" defer></script>
-  <script src="store.js?v=13" defer></script>
+  <script src="products.js?v=14" defer></script>
+  <script src="locales.js?v=14" defer></script>
+  <script src="store.js?v=14" defer></script>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"Product","name":"Bowl On Smart Wi-Fi Pet Feeder","image":"https://zelonet.site/assets/smart-pet-feeder.jpg","url":"https://zelonet.site/","description":"Smart Wi-Fi pet feeder. Feed from your phone or schedule automatic meals.","brand":{"@type":"Brand","name":"Bowl On"},"offers":{"@type":"Offer","price":"299","priceCurrency":"ILS","availability":"https://schema.org/InStock","areaServed":"IL"}}
   </script>
@@ -501,6 +501,17 @@
       </div>
       <div class="cart-total" data-cart-total hidden>
         <p class="subtotal"><span data-i18n="subtotal">סכום ביניים</span><strong><bdi data-subtotal>0 ₪</bdi></strong></p>
+        <form class="promo" data-promo-form novalidate>
+          <label class="visually-hidden" for="promo-input" data-i18n="promoLabel">קוד הנחה</label>
+          <input id="promo-input" name="promo" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" dir="ltr" data-promo-input data-i18n="promoPlaceholder" data-i18n-attr="placeholder" placeholder="יש לכם קוד הנחה?">
+          <button class="promo-apply" type="submit" data-i18n="promoApply">החלה</button>
+        </form>
+        <p class="promo-error" data-promo-error hidden></p>
+        <p class="discount-row" data-promo-applied hidden>
+          <span><span data-discount-label></span> <button class="promo-remove" type="button" data-promo-remove data-i18n="promoRemove">הסרה</button></span>
+          <strong><bdi data-discount></bdi></strong>
+        </p>
+        <p class="subtotal grand-total" data-grand-total-row hidden><span data-i18n="totalLabel">סה״כ לתשלום</span><strong><bdi data-grand-total></bdi></strong></p>
         <a class="button primary checkout" data-checkout-link data-i18n="checkout" hidden>לתשלום</a>
         <a class="button paybox checkout" data-whatsapp-order target="_blank" rel="noopener" hidden>
           <span data-i18n="payPaybox">תשלום עם PayBox</span>

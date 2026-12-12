@@ -86,3 +86,13 @@ Captions are in `index.html` (Hebrew) and `locales.js` (keys `g1Title` … `g4Bo
 - Domain: zelonet.site at Namecheap → Advanced DNS has 4 A records for `@`
   (185.199.108.153, .109.153, .110.153, .111.153) and a CNAME `www` →
   `netzah09-max.github.io.`. `dist/CNAME` holds the domain name.
+
+## Promo codes
+
+- Codes live at the top of `dist/store.js`: `const promoCodes = { OUT10: 10 };`
+  (code → percent off). Add one like `SUMMER15: 15`, remove one to end it.
+- Customers enter a code in the cart; the discount and total update, and the
+  code is written into the WhatsApp order.
+- Each code works once per customer: after they send an order with it, that
+  browser can't apply it again. A static site can't see other devices, so check
+  the customer's phone number in WhatsApp before honoring a repeat use.

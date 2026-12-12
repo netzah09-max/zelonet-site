@@ -12,11 +12,18 @@ const maxQuantity = 99;
 // "Chat with us" button. Leave empty to hide both.
 const whatsappNumber = '972547284329'; // 054-728-4329
 
+// Promo codes: CODE → percent off. Customers type them in the cart. Each code
+// works once per customer (remembered on their device), and the code appears in
+// the WhatsApp order so you can check the customer hasn't used it before.
+const promoCodes = { OUT10: 10 };
+
 /* =============================================================== */
 
 const cartKey = 'bowl-on.cart';
 const legacyCartKey = 'bowl-on.feeder-quantity';
 const languageKey = 'bowl-on.language';
+const promoKey = 'bowl-on.promo';
+const promoUsedKey = 'bowl-on.promo-used';
 const defaultLanguage = document.documentElement.lang;
 
 const productsById = new Map(storeProducts.map((p) => [p.id, p]));
@@ -37,6 +44,14 @@ const whatsappOrder = cart.querySelector('[data-whatsapp-order]');
 const checkoutDisabled = cart.querySelector('[data-checkout-disabled]');
 const checkoutNote = cart.querySelector('[data-checkout-note]');
 const cartStatus = cart.querySelector('[data-cart-status]');
+const promoForm = cart.querySelector('[data-promo-form]');
+const promoInput = cart.querySelector('[data-promo-input]');
+const promoError = cart.querySelector('[data-promo-error]');
+const promoApplied = cart.querySelector('[data-promo-applied]');
+const discountLabel = cart.querySelector('[data-discount-label]');
+const discountValue = cart.querySelector('[data-discount]');
+const grandTotalRow = cart.querySelector('[data-grand-total-row]');
+const grandTotal = cart.querySelector('[data-grand-total]');
 const emptyMessage = emptyState.querySelector('p');
 const unitAmounts = document.querySelectorAll('[data-unit-amount]');
 const languagePicker = document.querySelector('[data-language-picker]');
@@ -115,6 +130,16 @@ function parseCart(raw) {
 }
 
 let savedLanguage;
+let appliedPromo = null;
+let usedPromos = [];
+try {
+  const savedUsed = JSON.parse(localStorage.getItem(promoUsedKey) ?? '[]');
+  if (Array.isArray(savedUsed)) usedPromos = savedUsed.filter((c) => typeof c === 'string');
+  const savedPromo = localStorage.getItem(promoKey);
+  if (savedPromo && Object.hasOwn(promoCodes, savedPromo)) appliedPromo = savedPromo;
+} catch {
+  // Promo codes still work for this page visit.
+}
 try {
   cartState = parseCart(localStorage.getItem(cartKey));
   // Carry over a cart saved by the earlier single-product version of the site.
@@ -130,6 +155,19 @@ try {
 const cartTotalCount = () => Object.values(cartState).reduce((a, b) => a + b, 0);
 const cartTotalPrice = () => Object.entries(cartState)
   .reduce((sum, [key, qty]) => sum + readLine(key).product.price * qty, 0);
+
+const promoPercent = () => (appliedPromo ? promoCodes[appliedPromo] : 0);
+const discountAmount = () => Math.round(cartTotalPrice() * promoPercent() / 100);
+
+function savePromo() {
+  try {
+    if (appliedPromo) localStorage.setItem(promoKey, appliedPromo);
+    else localStorage.removeItem(promoKey);
+    localStorage.setItem(promoUsedKey, JSON.stringify(usedPromos));
+  } catch {
+    // Keep the promo for this page visit.
+  }
+}
 
 function saveCart() {
   try {
@@ -472,6 +510,24 @@ function renderCart(announce = false) {
   total.hidden = empty;
   subtotal.textContent = shekels.format(cartTotalPrice());
 
+  // A code already sent in an order is cleared once that cart is emptied.
+  if (empty && appliedPromo && usedPromos.includes(appliedPromo)) {
+    appliedPromo = null;
+    savePromo();
+  }
+  const percent = numbers.format(promoPercent());
+  const payable = shekels.format(cartTotalPrice() - discountAmount());
+  promoForm.hidden = Boolean(appliedPromo);
+  promoApplied.hidden = !appliedPromo;
+  grandTotalRow.hidden = !appliedPromo;
+  if (appliedPromo) {
+    promoError.hidden = true;
+    discountLabel.textContent = msg('discountLabel', 'הנחה {percent}% ({code})')
+      .replace('{percent}', percent).replace('{code}', appliedPromo);
+    discountValue.textContent = shekels.format(-discountAmount());
+    grandTotal.textContent = payable;
+  }
+
   cartItems.replaceChildren(...Object.entries(cartState).map(([id, qty]) => {
     const { product, color } = readLine(id);
     const item = itemTemplate.content.firstElementChild.cloneNode(true);
@@ -519,8 +575,11 @@ function renderCart(announce = false) {
         const name = color ? `${pick(product.name)} (${pick(color.name)})` : pick(product.name);
         return `${numbers.format(qty)} × ${name}`;
       }).join('\n');
+    const promoText = appliedPromo
+      ? `\n${msg('promoLine', 'קוד הנחה: {code} ({percent}%-)').replace('{code}', appliedPromo).replace('{percent}', percent)}`
+      : '';
     whatsappOrder.href = whatsappUrl(languageSettings.whatsappOrder
-      .replace('{items}', lines).replace('{subtotal}', subtotal.textContent));
+      .replace('{items}', lines + promoText).replace('{subtotal}', payable));
   }
 
   const canOrder = canCheckout || hasWhatsapp;
@@ -529,7 +588,7 @@ function renderCart(announce = false) {
 
   if (announce && cart.open) {
     cartStatus.textContent = empty ? emptyMessage.textContent : languageSettings.cartStatus
-      .replace('{count}', itemCount).replace('{subtotal}', subtotal.textContent);
+      .replace('{count}', itemCount).replace('{subtotal}', payable);
   }
 }
 
@@ -623,6 +682,41 @@ galleryDialog.addEventListener('touchend', (event) => {
 /* ---------------- Buttons & dialogs ---------------- */
 
 cartTrigger.addEventListener('click', () => openDialog(cart));
+
+/* ---------------- Promo codes ---------------- */
+
+promoForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const code = promoInput.value.trim().toUpperCase();
+  if (!code) { promoInput.focus(); return; }
+  let error = '';
+  if (!Object.hasOwn(promoCodes, code)) error = msg('promoInvalid', 'הקוד הזה לא קיים.');
+  else if (usedPromos.includes(code)) error = msg('promoUsed', 'כבר השתמשתם בקוד הזה.');
+  promoError.textContent = error;
+  promoError.hidden = !error;
+  if (error) { promoInput.focus(); return; }
+  appliedPromo = code;
+  promoInput.value = '';
+  savePromo();
+  renderCart();
+  cartStatus.textContent = msg('promoAppliedStatus', '').replace('{code}', code)
+    .replace('{percent}', numbers.format(promoCodes[code]));
+  cart.querySelector('[data-promo-remove]').focus();
+});
+promoInput.addEventListener('input', () => { promoError.hidden = true; });
+cart.querySelector('[data-promo-remove]').addEventListener('click', () => {
+  appliedPromo = null;
+  savePromo();
+  renderCart(true);
+  promoInput.focus();
+});
+// Sending the order on WhatsApp uses up the code for this customer.
+whatsappOrder.addEventListener('click', () => {
+  if (appliedPromo && !usedPromos.includes(appliedPromo)) {
+    usedPromos.push(appliedPromo);
+    savePromo();
+  }
+});
 document.querySelectorAll('[data-add-to-cart]').forEach((button) => {
   button.addEventListener('click', () => {
     const id = button.dataset.addToCart || mainProduct.id;
