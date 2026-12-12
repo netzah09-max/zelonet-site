@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>בדיקת הזמנה | Bowl On</title>
+  <link rel="icon" href="assets/bowl.svg" type="image/svg+xml">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@800&amp;family=Heebo:wght@400;500;700;800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=15">
+  <script src="products.js?v=15" defer></script>
+  <script src="order.js?v=15" defer></script>
+</head>
+<body class="order-page">
+  <main class="order-card">
+    <a class="order-brand" href="./" dir="ltr">Bowl On</a>
+    <h1>פרטי ההזמנה <small dir="ltr">Order check</small></h1>
+    <p class="order-warning" data-order-error role="alert" hidden></p>
+    <div data-order-body hidden>
+      <ul class="order-lines" data-order-lines></ul>
+      <p class="order-row"><span>סכום ביניים <small dir="ltr">Subtotal</small></span><bdi data-order-subtotal></bdi></p>
+      <p class="order-row order-discount" data-order-discount-row hidden><span data-order-discount-label></span><bdi data-order-discount></bdi></p>
+      <p class="order-row order-total"><span>סה״כ לתשלום <small dir="ltr">Total to pay</small></span><bdi data-order-total></bdi></p>
+      <p class="order-note">המחיר מחושב לפי מחירי האתר. ההזמנה נשלחת ומחויבת לפי הדף הזה בלבד.
+        <span dir="ltr">Prices come from the store. This page, not the chat text, sets what is charged and shipped.</span></p>
+    </div>
+  </main>
+</body>
+</html>

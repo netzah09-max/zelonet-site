@@ -93,3 +93,10 @@ const storeProducts = [
   },
   ---------------------------------------------------------------- */
 ];
+
+// Promo codes: CODE → percent off. Customers type them in the cart. Each code
+// works once per customer (remembered on their device).
+const promoCodes = { OUT10: 10 };
+
+// Used by both the cart and the order check page, so their totals always match.
+const promoDiscount = (amount, code) => Math.round(amount * promoCodes[code] / 100);

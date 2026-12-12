@@ -2,7 +2,7 @@
 
 /* ================= Store settings — edit these ================= */
 
-// Products, prices, photos and payment links are in products.js.
+// Products, prices, photos, payment links and promo codes are in products.js.
 
 const maxQuantity = 99;
 
@@ -12,18 +12,16 @@ const maxQuantity = 99;
 // "Chat with us" button. Leave empty to hide both.
 const whatsappNumber = '972547284329'; // 054-728-4329
 
-// Promo codes: CODE → percent off. Customers type them in the cart. Each code
-// works once per customer (remembered on their device), and the code appears in
-// the WhatsApp order so you can check the customer hasn't used it before.
-const promoCodes = { OUT10: 10 };
-
 /* =============================================================== */
 
 const cartKey = 'bowl-on.cart';
 const legacyCartKey = 'bowl-on.feeder-quantity';
 const languageKey = 'bowl-on.language';
 const promoKey = 'bowl-on.promo';
-const promoUsedKey = 'bowl-on.promo-used';
+const promoUsedKey = 'bowl-on.promo-sent';
+const promoPendingKey = 'bowl-on.promo-pending';
+// Earlier versions marked a code as used before the order was really sent.
+const legacyPromoUsedKey = 'bowl-on.promo-used';
 const defaultLanguage = document.documentElement.lang;
 
 const productsById = new Map(storeProducts.map((p) => [p.id, p]));
@@ -48,6 +46,7 @@ const promoForm = cart.querySelector('[data-promo-form]');
 const promoInput = cart.querySelector('[data-promo-input]');
 const promoError = cart.querySelector('[data-promo-error]');
 const promoApplied = cart.querySelector('[data-promo-applied]');
+const promoConfirm = cart.querySelector('[data-promo-confirm]');
 const discountLabel = cart.querySelector('[data-discount-label]');
 const discountValue = cart.querySelector('[data-discount]');
 const grandTotalRow = cart.querySelector('[data-grand-total-row]');
@@ -132,14 +131,24 @@ function parseCart(raw) {
 let savedLanguage;
 let appliedPromo = null;
 let usedPromos = [];
-try {
-  const savedUsed = JSON.parse(localStorage.getItem(promoUsedKey) ?? '[]');
-  if (Array.isArray(savedUsed)) usedPromos = savedUsed.filter((c) => typeof c === 'string');
-  const savedPromo = localStorage.getItem(promoKey);
-  if (savedPromo && Object.hasOwn(promoCodes, savedPromo)) appliedPromo = savedPromo;
-} catch {
-  // Promo codes still work for this page visit.
+// True after WhatsApp was opened, until the customer says if they sent the order.
+let promoPending = false;
+
+function loadPromo() {
+  try {
+    const savedUsed = JSON.parse(localStorage.getItem(promoUsedKey) ?? '[]');
+    usedPromos = Array.isArray(savedUsed) ? savedUsed.filter((c) => typeof c === 'string') : [];
+    const savedPromo = localStorage.getItem(promoKey);
+    appliedPromo = savedPromo && Object.hasOwn(promoCodes, savedPromo) && !usedPromos.includes(savedPromo)
+      ? savedPromo : null;
+    promoPending = Boolean(appliedPromo) && localStorage.getItem(promoPendingKey) === '1';
+    localStorage.removeItem(legacyPromoUsedKey);
+  } catch {
+    // Promo codes still work for this page visit.
+  }
 }
+loadPromo();
+
 try {
   cartState = parseCart(localStorage.getItem(cartKey));
   // Carry over a cart saved by the earlier single-product version of the site.
@@ -157,16 +166,44 @@ const cartTotalPrice = () => Object.entries(cartState)
   .reduce((sum, [key, qty]) => sum + readLine(key).product.price * qty, 0);
 
 const promoPercent = () => (appliedPromo ? promoCodes[appliedPromo] : 0);
-const discountAmount = () => Math.round(cartTotalPrice() * promoPercent() / 100);
+const discountAmount = () => (appliedPromo ? promoDiscount(cartTotalPrice(), appliedPromo) : 0);
 
 function savePromo() {
   try {
     if (appliedPromo) localStorage.setItem(promoKey, appliedPromo);
     else localStorage.removeItem(promoKey);
+    if (promoPending) localStorage.setItem(promoPendingKey, '1');
+    else localStorage.removeItem(promoPendingKey);
     localStorage.setItem(promoUsedKey, JSON.stringify(usedPromos));
   } catch {
     // Keep the promo for this page visit.
   }
+}
+
+// When an order is cancelled after it was sent, the store can send the customer
+// https://zelonet.site/?restore=OUT10 to let them use the code again.
+{
+  const url = new URL(location.href);
+  const restore = url.searchParams.get('restore')?.toUpperCase();
+  if (restore) {
+    usedPromos = usedPromos.filter((code) => code !== restore);
+    savePromo();
+    url.searchParams.delete('restore');
+    history.replaceState(null, '', url);
+  }
+}
+
+// The order check link lists products and quantities but no price, so the
+// store sees the real total even if the WhatsApp text was edited.
+function orderCheckUrl() {
+  const url = new URL('order.html', location.href);
+  const items = Object.entries(cartState).map(([key, qty]) => {
+    const { product, color } = readLine(key);
+    return `${product.id}.${color?.id ?? ''}.${qty}`;
+  }).join(',');
+  url.search = `?i=${items}${appliedPromo ? `&p=${encodeURIComponent(appliedPromo)}` : ''}`;
+  url.hash = '';
+  return url.href;
 }
 
 function saveCart() {
@@ -510,11 +547,12 @@ function renderCart(announce = false) {
   total.hidden = empty;
   subtotal.textContent = shekels.format(cartTotalPrice());
 
-  // A code already sent in an order is cleared once that cart is emptied.
-  if (empty && appliedPromo && usedPromos.includes(appliedPromo)) {
-    appliedPromo = null;
+  // Emptying the cart cancels an order that was not confirmed as sent.
+  if (empty && promoPending) {
+    promoPending = false;
     savePromo();
   }
+  promoConfirm.hidden = !promoPending;
   const percent = numbers.format(promoPercent());
   const payable = shekels.format(cartTotalPrice() - discountAmount());
   promoForm.hidden = Boolean(appliedPromo);
@@ -579,7 +617,7 @@ function renderCart(announce = false) {
       ? `\n${msg('promoLine', 'קוד הנחה: {code} ({percent}%-)').replace('{code}', appliedPromo).replace('{percent}', percent)}`
       : '';
     whatsappOrder.href = whatsappUrl(languageSettings.whatsappOrder
-      .replace('{items}', lines + promoText).replace('{subtotal}', payable));
+      .replace('{items}', lines + promoText).replace('{subtotal}', payable).replace('{link}', orderCheckUrl()));
   }
 
   const canOrder = canCheckout || hasWhatsapp;
@@ -706,16 +744,34 @@ promoForm.addEventListener('submit', (event) => {
 promoInput.addEventListener('input', () => { promoError.hidden = true; });
 cart.querySelector('[data-promo-remove]').addEventListener('click', () => {
   appliedPromo = null;
+  promoPending = false;
   savePromo();
   renderCart(true);
   promoInput.focus();
 });
-// Sending the order on WhatsApp uses up the code for this customer.
+// Opening WhatsApp does not mean the order was sent, so ask. The code is used
+// up only when the customer confirms.
 whatsappOrder.addEventListener('click', () => {
-  if (appliedPromo && !usedPromos.includes(appliedPromo)) {
-    usedPromos.push(appliedPromo);
-    savePromo();
-  }
+  if (!appliedPromo) return;
+  promoPending = true;
+  savePromo();
+  promoConfirm.hidden = false;
+});
+cart.querySelector('[data-promo-sent]').addEventListener('click', () => {
+  if (appliedPromo && !usedPromos.includes(appliedPromo)) usedPromos.push(appliedPromo);
+  appliedPromo = null;
+  promoPending = false;
+  savePromo();
+  cartState = {};
+  saveCart();
+  renderCart(true);
+  emptyState.querySelector('button').focus();
+});
+cart.querySelector('[data-promo-not-sent]').addEventListener('click', () => {
+  promoPending = false;
+  savePromo();
+  renderCart();
+  whatsappOrder.focus();
 });
 document.querySelectorAll('[data-add-to-cart]').forEach((button) => {
   button.addEventListener('click', () => {
@@ -746,6 +802,10 @@ for (const dialog of [cart, viewer, galleryDialog]) {
 }
 
 window.addEventListener('storage', (event) => {
+  if ([promoKey, promoUsedKey, promoPendingKey, null].includes(event.key)) {
+    loadPromo();
+    renderCart();
+  }
   if (event.key === languageKey || event.key === null) setLanguage(event.newValue);
   if (event.key === cartKey || event.key === null) {
     cartState = parseCart(event.newValue);

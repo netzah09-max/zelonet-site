@@ -16,11 +16,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=DM+Sans:wght@400;500;600;700&amp;family=Heebo:wght@400;500;600;700;800;900&amp;family=Noto+Sans+Arabic:wght@400;500;600;700;800&amp;family=Rubik:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=14">
+  <link rel="stylesheet" href="style.css?v=15">
   <script>document.documentElement.classList.add('js');</script>
-  <script src="products.js?v=14" defer></script>
-  <script src="locales.js?v=14" defer></script>
-  <script src="store.js?v=14" defer></script>
+  <script src="products.js?v=15" defer></script>
+  <script src="locales.js?v=15" defer></script>
+  <script src="store.js?v=15" defer></script>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"Product","name":"Bowl On Smart Wi-Fi Pet Feeder","image":"https://zelonet.site/assets/smart-pet-feeder.jpg","url":"https://zelonet.site/","description":"Smart Wi-Fi pet feeder. Feed from your phone or schedule automatic meals.","brand":{"@type":"Brand","name":"Bowl On"},"offers":{"@type":"Offer","price":"299","priceCurrency":"ILS","availability":"https://schema.org/InStock","areaServed":"IL"}}
   </script>
@@ -512,6 +512,13 @@
           <strong><bdi data-discount></bdi></strong>
         </p>
         <p class="subtotal grand-total" data-grand-total-row hidden><span data-i18n="totalLabel">סה״כ לתשלום</span><strong><bdi data-grand-total></bdi></strong></p>
+        <div class="promo-confirm" data-promo-confirm role="group" aria-labelledby="promo-confirm-title" hidden>
+          <p id="promo-confirm-title" data-i18n="promoConfirm">שלחתם את ההזמנה בוואטסאפ?</p>
+          <div>
+            <button class="promo-apply" type="button" data-promo-sent data-i18n="promoSent">כן, נשלחה</button>
+            <button class="promo-apply promo-secondary" type="button" data-promo-not-sent data-i18n="promoNotSent">לא, ביטלתי</button>
+          </div>
+        </div>
         <a class="button primary checkout" data-checkout-link data-i18n="checkout" hidden>לתשלום</a>
         <a class="button paybox checkout" data-whatsapp-order target="_blank" rel="noopener" hidden>
           <span data-i18n="payPaybox">תשלום עם PayBox</span>

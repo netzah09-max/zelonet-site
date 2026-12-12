@@ -89,10 +89,21 @@ Captions are in `index.html` (Hebrew) and `locales.js` (keys `g1Title` … `g4Bo
 
 ## Promo codes
 
-- Codes live at the top of `dist/store.js`: `const promoCodes = { OUT10: 10 };`
+- Codes are at the bottom of `dist/products.js`: `const promoCodes = { OUT10: 10 };`
   (code → percent off). Add one like `SUMMER15: 15`, remove one to end it.
-- Customers enter a code in the cart; the discount and total update, and the
-  code is written into the WhatsApp order.
-- Each code works once per customer: after they send an order with it, that
-  browser can't apply it again. A static site can't see other devices, so check
-  the customer's phone number in WhatsApp before honoring a repeat use.
+- Each code works once per customer. After opening WhatsApp, the cart asks
+  whether the order was sent. "Yes" uses up the code and empties the cart;
+  "No" keeps the code available.
+- Order cancelled after it was sent? Send the customer
+  `https://zelonet.site/?restore=OUT10` and the code works for them again.
+- The site only remembers this per browser, so also check the customer's phone
+  number in WhatsApp before giving the discount.
+
+## Checking the price of an order
+
+Customers can edit the WhatsApp text. Every order includes a link to
+`https://zelonet.site/order.html?...`, which holds products and quantities but
+no price. Open it and charge and ship exactly what that page shows, ignoring
+the typed text. If the link is missing, broken or not on zelonet.site, ask for
+a new order from the site. Changing prices or codes in `products.js` also
+changes what older order links show.
