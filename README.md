@@ -76,3 +76,13 @@ Captions are in `index.html` (Hebrew) and `locales.js` (keys `g1Title` … `g4Bo
 - The number also appears as text in `dist/index.html` (FAQ and footer). If it
   changes, update it there too.
 - No Apple Pay, Google Pay or card checkout for now (they need a paid payment provider).
+
+## Hosting (zelonet.site)
+
+- Code: https://github.com/netzah09-max/zelonet-site (public).
+- Every push to `main` publishes `dist/` to GitHub Pages
+  (`.github/workflows/deploy.yml`). To update the live site:
+  `git add -A && git commit -m "Update" && git push`.
+- Domain: zelonet.site at Namecheap → Advanced DNS has 4 A records for `@`
+  (185.199.108.153, .109.153, .110.153, .111.153) and a CNAME `www` →
+  `netzah09-max.github.io.`. `dist/CNAME` holds the domain name.
