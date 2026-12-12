@@ -1,0 +1,4 @@
+# Local backups and old hosting config stay on this computer only
+dist-original-backup/
+dist-backup-before-polish/
+.openai/
